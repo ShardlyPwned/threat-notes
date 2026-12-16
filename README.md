@@ -9,6 +9,7 @@ No malware samples, raw memory dumps, live credentials, or personal attribution 
 | Case | Date | Summary | Files |
 |---|---|---|---|
 | [DoubleCheat / WebRAT (Opus)](cases/doublecheat-webrat/README.md) | 2026-12-16 | AutoIt binder drops a fake cheat UI and a UPX-packed WebRAT/Opus stealer-RAT; runtime replay confirmed C2/bootstrap, TLS certificate `webrat.to`, Defender exclusion tampering, and SYSTEM scheduled-task persistence. | [Report](cases/doublecheat-webrat/REPORT.md), [IOCs](cases/doublecheat-webrat/iocs.json), [YARA](cases/doublecheat-webrat/rules/opus_implant.yar), [Suricata leads](cases/doublecheat-webrat/rules/suricata_opus.rules), [PR body](cases/doublecheat-webrat/PR_BODY.md) |
+| [SpooferMax / RobRun — WebRAT (Opus)](cases/spoofermax-webrat/README.md) | 2026-12-16 | RobRun-branded AutoIt binder drops an HWID-spoofer companion and an encrypted stage-1 `SystemSettings.exe` loader that statically decrypts/unpacks (AES-256-CBC + LZNT1 + UPX) to a WebRAT/Opus implant; generic YARA sibling rules cover both bundles. | [Report](cases/spoofermax-webrat/REPORT.md), [IOCs](cases/spoofermax-webrat/iocs.json), [YARA](cases/spoofermax-webrat/rules/opus_implant.yar), [PR body](cases/spoofermax-webrat/PR_BODY.md) |
 
 ## Repository layout
 

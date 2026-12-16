@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Public Defensive IOC Bundle — DoubleCheat / WebRAT (Opus)",
+    "title": "Public Defensive IOC Bundle — DoubleCheat / WebRAT (Opus) and SpooferMax (RobRun)",
     "generated_utc": "2026-12-16",
     "classification": "malware",
     "branch": "B",
@@ -11,9 +11,9 @@
       "Web_RAT",
       "Opus"
     ],
-    "method": "Static analysis plus two controlled replays in an isolated Windows 10 VM (Sysmon, PowerShell 4104, process/network polling, ProcDump memory dumps, QEMU filter-dump pcap). No malware was executed on the analysis host.",
+    "method": "Static analysis plus two controlled replays of the DoubleCheat bundle in an isolated Windows 10 VM; SpooferMax.exe was analyzed statically only (AutoIt AU3!EA06 decoding, AES-256-CBC/LZNT1 replication, UPX static unpack, YARA). No malware was executed on the analysis host.",
     "handling": "Public sanitized defensive artifact. No malware binaries, raw memory dumps/pcaps, private embedded keys/tokens, credentials, or unverified personal attribution identifiers are included.",
-    "redactions": "Private embedded config token, cheat/login key, build/operator usernames/contact, test-VM HWID hash/GUID markers, internal file paths, and unverified personal attribution identifiers were removed or replaced with placeholders."
+    "redactions": "Private embedded config token, cheat/login key, build/operator usernames/contact, test-VM HWID hash/GUID markers, internal file paths, and unverified personal attribution identifiers were removed or replaced with placeholders. SpooferMax build usernames/paths and archive build paths were removed."
   },
   "file_hashes": [
     {
@@ -56,6 +56,53 @@
       "size": 6508544,
       "sha256": "187ba549c946065376ac753b08c31c26d0dd33346752751648eeee4897e43125",
       "format": "PE32+ x64 GUI, 6 sections"
+    },
+    {
+      "artifact": "SpooferMax.exe (outer)",
+      "role": "RobRun AutoIt AU3!EA06 binder / dropper",
+      "size": 16653312,
+      "sha256": "983704918fbd2d2ea451f37a117a452fd3215ef872679dcb19dd68b3377d5843",
+      "format": "PE32 x86 GUI, 6 sections, requireAdministrator, ROBRUN_ICON"
+    },
+    {
+      "artifact": "SpooferMax RCDATA SCRIPT resource",
+      "role": "Embedded AutoIt AU3!EA06 SCRIPT archive",
+      "size": 15673068,
+      "sha256": "b02603e229a6a92ecd7eef78819d9f5a7c0c169e17c3f89e325c7da525c7f484"
+    },
+    {
+      "artifact": "SpooferMax AutoIt token stream",
+      "role": "Decompressed AutoIt loader script",
+      "size": 18075,
+      "sha256": "0ea9acecd9d20ef18b34e3f247e70d19b566b167c189414c32bef835d3fa57b0"
+    },
+    {
+      "artifact": "SystemSettings.exe (SpooferMax embedded stage-1 loader)",
+      "role": "Encrypted AES-256-CBC/LZNT1 stage-1 loader stub",
+      "size": 2654112,
+      "sha256": "166dabbc59e586252c000a83ff42ebb4766f8f99a4d4f9eba51065f2cff073df",
+      "format": "PE32+ x64 GUI, entry 0x140001010"
+    },
+    {
+      "artifact": "SpooferMax_payload.exe (embedded companion)",
+      "role": "RobRun HWID-spoofer companion (PyInstaller/Tkinter)",
+      "size": 13012906,
+      "sha256": "63026f50ea380f4b093448730a2b85fcbc1409c75bb2b48a76ed7b82c596e232",
+      "format": "PE32+ x64 GUI, PyInstaller CArchive Python 3.15"
+    },
+    {
+      "artifact": "SpooferMax_SystemSettings_unpacked.exe",
+      "role": "Inner WebRAT/Opus payload after static AES-256-CBC + LZNT1 decryption (UPX packed)",
+      "size": 2406400,
+      "sha256": "8e2235ebcdfabd82e1ff70ca78a81204b830cac0aeba91c3563905a717336814",
+      "format": "PE32+ x64 GUI, UPX0/UPX1/UPX2"
+    },
+    {
+      "artifact": "SpooferMax_SystemSettings_UPX_unpacked.exe",
+      "role": "Final WebRAT/Opus implant after static UPX unpack",
+      "size": 6496256,
+      "sha256": "7b19141f3546b4f25916e5b52dce7b36e739ce68e0756afbe7248c3b514c6baa",
+      "format": "PE32+ x64 GUI, 6 sections, entry 0x388c30"
     }
   ],
   "artifact_provenance": {
@@ -698,7 +745,10 @@
         "Opus_Implant_SystemSettings_UPX_Packed_v1": "UPX-packed WebRAT/Opus implant and identical masquerade copies",
         "Opus_Implant_SystemSettings_Unpacked_v1": "UPX-unpacked WebRAT/Opus implant",
         "Opus_Implant_Runtime_Memory_v1": "Live process-memory dumps containing runtime C2/config markers",
-        "WebRAT_Panel_Infrastructure_Strings_v1": "WebRAT/Web_RAT mirror/onion/Telegram/certificate-SAN strings"
+        "WebRAT_Panel_Infrastructure_Strings_v1": "WebRAT/Web_RAT mirror/onion/Telegram/certificate-SAN strings",
+        "WebRAT_AutoIt_AU3EA06_Binder_Generic_v1": "Generic AutoIt AU3!EA06 binder matching both DoubleCheat Double.exe and SpooferMax.exe",
+        "WebRAT_Opus_UPX_Packed_Generic_v1": "Generic UPX-packed WebRAT/Opus inner payload matching both bundles",
+        "WebRAT_Opus_Implant_Generic_v1": "Generic unpacked WebRAT/Opus implant matching both bundles"
       }
     },
     "suricata_rules": {
@@ -711,8 +761,16 @@
       "Hunt DoH JSON requests with User-Agent salat/2.0 or Accept: application/dns-json; do not block shared DoH/CDN hosts globally without context.",
       "Hunt scheduled task SecurityHealthService (SYSTEM) launching %LOCALAPPDATA%\\Microsoft\\SecurityHealthService.exe, plus dasHost.exe/SecurityHealthSystray.exe copies matching SystemSettings.exe hash.",
       "Alert on unexpected Defender exclusions for Windows, Program Files, Program Files (x86), or systemprofile AppData Local/Roaming.",
-      "Treat webrat.to and wrapi.org as certificate-corroborated WebRAT indicators; other mirrors/onion/Telegram entries are unverified community context."
-    ]
+      "Treat webrat.to and wrapi.org as certificate-corroborated WebRAT indicators; other mirrors/onion/Telegram entries are unverified community context.",
+      "SpooferMax/RobRun bundle: hunt AutoIt binders with ROBRUN_ICON and desktop source_code drop path; stage-1 SystemSettings.exe (~2.65 MB encrypted stub) decrypts/unpacks to WebRAT/Opus. Generic YARA sibling rules cover both DoubleCheat and SpooferMax binders and packed/unpacked implants.",
+      "SpooferMax companion payload is a PyInstaller/Tkinter 'RobRun Spoofer' GUI with HWID-spoofing strings, separate from the WebRAT/Opus implant."
+    ],
+    "generic_rules_cross_bundle_validation": {
+      "WebRAT_AutoIt_AU3EA06_Binder_Generic_v1": "Double.exe + SpooferMax.exe",
+      "WebRAT_Opus_UPX_Packed_Generic_v1": "DoubleCheat SystemSettings.exe + SpooferMax inner UPX stage",
+      "WebRAT_Opus_Implant_Generic_v1": "DoubleCheat SystemSettings_unpacked.exe + SpooferMax final unpacked implant",
+      "negative_controls": "SpooferMax encrypted stage-1 stub and RobRun spoofer companion (PyInstaller) do not match implant rules"
+    }
   },
   "open_questions": [
     {
@@ -737,5 +795,226 @@
     "packet_capture_analysis": "Saved pcap analysis confirmed TLS SNI fsbrf.org, cazar.cc, dns.google and endpoints 141.133.204.75, 104.21.11.52, 172.67.165.44, 1.1.1.1, 8.8.8.8, 8.8.4.4; QUIC/TCP/TLS protocols.",
     "memory_analysis": "Live memory dumps recovered the POST /sal/ request, 200 JSON response, config JSON, Defender-exclusion script, and TLS certificates for fsbrf.org (CN webrat.to) and cazar.cc.",
     "cleanup": "Test VM persistence was cleaned and the VM was stopped and reverted to its pre-run snapshot; original sample hashes unchanged."
+  },
+  "spoofermax_bundle": {
+    "classification": "Malware — WebRAT / Web_RAT (Opus) inner implant delivered in a RobRun-branded AutoIt binder alongside a RobRun HWID-spoofer companion",
+    "analysis_method": "Fully static (no execution on host or in VM)",
+    "confidence": "high for WebRAT/Opus identity of the embedded SystemSettings.exe inner payload",
+    "outer_binder": {
+      "artifact": "SpooferMax.exe",
+      "sha256": "983704918fbd2d2ea451f37a117a452fd3215ef872679dcb19dd68b3377d5843",
+      "size": 16653312,
+      "format": "PE32 x86 GUI, 6 sections (.text/.rdata/.data/.fptable/.rsrc/.reloc), entry RVA 0x20fab, requireAdministrator, resource icon group ROBRUN_ICON",
+      "script_resource": {
+        "rva": "0xed860",
+        "file_offset": "0xe7460",
+        "size": 15673068,
+        "sha256": "b02603e229a6a92ecd7eef78819d9f5a7c0c169e17c3f89e325c7da525c7f484"
+      },
+      "markers": [
+        "AutoIt v3 stub marker This is a third-party compiled AutoIt script",
+        "two copies of 16-byte AU3!EA06 signature prefix",
+        "RCDATA SCRIPT resource"
+      ]
+    },
+    "script_behavior": [
+      "#RequireAdmin; drops two embedded PEs into a build-user desktop source_code directory (build paths/usernames redacted)",
+      "FileInstall SystemSettings.exe and SpooferMax.exe (overwrite flag 1)",
+      "ShellExecute SystemSettings.exe hidden/elevated (runas), then SpooferMax.exe hidden/elevated, then opens the directory"
+    ],
+    "autoit_archive_entries": [
+      {
+        "index": 0,
+        "name_type": ">>>AUTOIT NO CMDEXECUTE<<<",
+        "csize": 0,
+        "usize": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "index": 1,
+        "name_type": ">>>AUTOIT SCRIPT<<<",
+        "csize": 5136,
+        "usize": 18075,
+        "sha256": "0ea9acecd9d20ef18b34e3f247e70d19b566b167c189414c32bef835d3fa57b0"
+      },
+      {
+        "index": 2,
+        "name_type": "SystemSettings.exe (embedded stage-1 loader)",
+        "csize": 2654112,
+        "usize": 2654112,
+        "sha256": "166dabbc59e586252c000a83ff42ebb4766f8f99a4d4f9eba51065f2cff073df"
+      },
+      {
+        "index": 3,
+        "name_type": "SpooferMax.exe (embedded companion; saved as SpooferMax_payload.exe)",
+        "csize": 13012906,
+        "usize": 13012906,
+        "sha256": "63026f50ea380f4b093448730a2b85fcbc1409c75bb2b48a76ed7b82c596e232"
+      }
+    ],
+    "systemsettings_chain": {
+      "stage1_embedded_stub": {
+        "artifact": "SystemSettings_embedded.exe",
+        "sha256": "166dabbc59e586252c000a83ff42ebb4766f8f99a4d4f9eba51065f2cff073df",
+        "size": 2654112,
+        "format": "PE32+ x64 GUI, entry 0x140001010",
+        "sections": {
+          ".rdata": {
+            "rva": "0x27000",
+            "size": "0x10326"
+          },
+          ".data": {
+            "rva": "0x38000",
+            "size": "0x24c000",
+            "entropy": 8.0
+          },
+          ".fptable": {
+            "rva": "0x287000"
+          },
+          "tls": {
+            "rva": "0x32c00"
+          }
+        },
+        "metadata": [
+          "invalid security/overlay certificate directory at RVA 0x285600 size 0x29a0 (Realtek signer cert)",
+          "version info mimics Logitech ctfmon.exe / System Tray Host",
+          "manifest Client.EWYBRMRC.Host"
+        ],
+        "entry_decrypt": {
+          "key_rva": "0x32c38",
+          "data_decrypt_function": "FUN_14000ce20",
+          "rdata_decrypt_function": "FUN_14000d170",
+          "loader_entry_rva": "0xe440",
+          "loader_function": "FUN_14000e440",
+          "note": "RVA 0x3910 is a VEH/logging branch, not the main loader entry"
+        },
+        "decrypted_framework_strings": [
+          "[STOMP] module stomping",
+          "[WD] guard watchdog",
+          "[PERSIST]/[SVC] persistence",
+          "Run/RunOnce/UserInitMprLogonScript",
+          "[RTP] ETW/AMSI unhook (EtwEventWrite, AmsiScanBuffer)",
+          "C:\\Users\\Public\\stub_log.txt",
+          "[HB] alive",
+          "AppSyncService.exe",
+          "AppProtectionSvc.exe",
+          "Local\\TJZEYUad30d3d680"
+        ]
+      },
+      "payload_pipeline": {
+        "functions": [
+          "FUN_14000b1c0",
+          "FUN_140003fb0"
+        ],
+        "key_rva": "0x2832b0",
+        "key_len": 32,
+        "aes_key_derivation": "SHA-256(32-byte key)",
+        "iv_rva": "0x2832d0",
+        "iv_len": 16,
+        "cipher": "AES-256-CBC with valid PKCS#7 padding",
+        "encrypted_blob_rva": "0x38180",
+        "encrypted_size": 2404656,
+        "encrypted_size_rva": "0x2832e0",
+        "decompressed_size": 2406400,
+        "decompressed_size_rva": "0x2832e4",
+        "compression": "LZNT1 (RtlDecompressBuffer format 2)",
+        "upx_packed_payload": {
+          "artifact": "SpooferMax_SystemSettings_unpacked.exe",
+          "sha256": "8e2235ebcdfabd82e1ff70ca78a81204b830cac0aeba91c3563905a717336814",
+          "size": 2406400,
+          "sections": [
+            "UPX0",
+            "UPX1",
+            "UPX2"
+          ],
+          "entry_rva": "0x63dd60",
+          "key_imports": [
+            "advapi32!CredFree",
+            "d3d11!D3D11CreateDevice",
+            "mf!MFEnumDeviceSources"
+          ]
+        },
+        "unpacked_implant": {
+          "artifact": "SpooferMax_SystemSettings_UPX_unpacked.exe",
+          "sha256": "7b19141f3546b4f25916e5b52dce7b36e739ce68e0756afbe7248c3b514c6baa",
+          "size": 6496256,
+          "sections": [
+            ".text",
+            ".rdata",
+            ".data",
+            ".pdata",
+            ".tls",
+            ".reloc"
+          ],
+          "entry_rva": "0x388c30"
+        },
+        "core_markers": [
+          "opus/Opus",
+          "salat/2.0",
+          "X-HWID",
+          "X-Offset",
+          "OpusUpdate",
+          "OpusSvc",
+          "opus-runscript",
+          "opus-installscript",
+          "Clients/DiscordTokens.txt",
+          "src/makelog/invdump/",
+          "dQw4w9WgXcQ:",
+          "tonapi.io",
+          "orbs.network",
+          "INV-HWID-PLACEHOLDER"
+        ],
+        "comparison": "Different build from the DoubleCheat implant (6,496,256 B vs 6,508,544 B; different SHA-256) but same WebRAT/Opus stealer-RAT family/archetype"
+      }
+    },
+    "companion_payload": {
+      "artifact": "SpooferMax_payload.exe (embedded companion)",
+      "sha256": "63026f50ea380f4b093448730a2b85fcbc1409c75bb2b48a76ed7b82c596e232",
+      "size": 13012906,
+      "format": "PE32+ x64 GUI / PyInstaller CArchive Python 3.15 (python315.dll), 35 entries",
+      "main_script_entry": "robrun_spoofer (1)",
+      "main_script_raw_size": 63492,
+      "main_script_raw_sha256": "a8fbf879bb6567977b9c5ab1b9b55d7cd877c94f9868fff27be4468c297ff320",
+      "ui_identity": "RobRun Spoofer (Tkinter)",
+      "capabilities_strings": [
+        "DISK SERIAL",
+        "MAC ADDRESS",
+        "SMBIOS UUID",
+        "BIOS SERIAL",
+        "VOLUME ID",
+        "RAM SERIAL",
+        "Driver-level spoofing",
+        "Wipe traces when RobRun closes",
+        "LOCAL SYSTEM MONITOR"
+      ],
+      "classification": "Companion HWID spoofer GUI; no WebRAT/Opus markers; not matched by YARA rules"
+    },
+    "yara_validation": {
+      "SpooferMax.exe": {
+        "matches": [
+          "WebRAT_AutoIt_AU3EA06_Binder_Generic_v1"
+        ]
+      },
+      "SystemSettings_embedded.exe (stage-1 encrypted stub)": {
+        "matches": []
+      },
+      "SpooferMax_payload.exe (companion spoofer)": {
+        "matches": []
+      },
+      "SpooferMax_SystemSettings_unpacked.exe (UPX stage)": {
+        "matches": [
+          "Opus_Implant_SystemSettings_UPX_Packed_v1",
+          "WebRAT_Opus_UPX_Packed_Generic_v1"
+        ]
+      },
+      "SpooferMax_SystemSettings_UPX_unpacked.exe (unpacked implant)": {
+        "matches": [
+          "Opus_Implant_SystemSettings_Unpacked_v1",
+          "WebRAT_Opus_Implant_Generic_v1"
+        ]
+      }
+    },
+    "network_note": "No dynamic replay was performed for SpooferMax.exe. Runtime C2/bootstrap indicators in this bundle belong to the DoubleCheat replay and are not proven specific to the SpooferMax build.",
+    "attribution_note": "RobRun branding appears in the outer icon and companion UI; no personal attribution is asserted."
   }
 }

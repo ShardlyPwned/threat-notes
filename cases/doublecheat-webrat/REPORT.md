@@ -2,7 +2,7 @@
 
 **Generated:** 2026-12-16
 **Classification:** Malware — trojan dropper, information stealer, and remote-access implant
-**Family:** WebRAT / Web_RAT ("Opus") — corroborated by TLS certificate CN `webrat.to`
+**Family:** WebRAT / Web_RAT ("Opus") — corroborated by TLS certificate CN `webrat.to`; the companion `SpooferMax.exe` bundle is statically confirmed to deliver a WebRAT/Opus implant
 **Handling:** Public defensive report; sanitized. No malware binaries, raw dumps, private keys, tokens, or personal attribution identifiers are included.
 
 ---
@@ -34,6 +34,11 @@ Important hashes (SHA-256):
 | `SystemSettings.exe` UPX-packed implant | `c52b525e8930e74eb52806e3f3e7fd72b12095f3e00fcbad1da7f8516e8b59c6` |
 | `SystemSettings_unpacked.exe` | `187ba549c946065376ac753b08c31c26d0dd33346752751648eeee4897e43125` |
 | Recovered TLS leaf cert (`fsbrf.org`, CN=`webrat.to`) | `d166fa86161008e37d2569303661c069394f2c8e39665da060f08ca3f827e4ad` |
+| `SpooferMax.exe` outer RobRun AutoIt binder | `983704918fbd2d2ea451f37a117a452fd3215ef872679dcb19dd68b3377d5843` |
+| SpooferMax embedded `SystemSettings.exe` stage-1 loader | `166dabbc59e586252c000a83ff42ebb4766f8f99a4d4f9eba51065f2cff073df` |
+| SpooferMax inner UPX-packed WebRAT/Opus payload | `8e2235ebcdfabd82e1ff70ca78a81204b830cac0aeba91c3563905a717336814` |
+| SpooferMax unpacked WebRAT/Opus implant | `7b19141f3546b4f25916e5b52dce7b36e739ce68e0756afbe7248c3b514c6baa` |
+| SpooferMax companion RobRun spoofer (`SpooferMax_payload.exe`) | `63026f50ea380f4b093448730a2b85fcbc1409c75bb2b48a76ed7b82c596e232` |
 
 ---
 
@@ -160,6 +165,9 @@ See `rules/opus_implant.yar`:
 - `PyInstaller_PySide6_DoubleLoader_v1` — companion/context rule for decoy GUI.
 - `Opus_Implant_Runtime_Memory_v1` — memory-carving rule; matches live WebRAT/Opus memory dumps containing `fsbrf.org`, `cazar.cc`, `POST /sal/`, `salat/2.0`, mutex/config markers.
 - `WebRAT_Panel_Infrastructure_Strings_v1` — matches `webrat.to`/`wrapi.org` certificate SANs, WebRAT mirror domains, onion URLs, Telegram handles, and reseller name.
+- `WebRAT_AutoIt_AU3EA06_Binder_Generic_v1` — generic AutoIt `AU3!EA06` binder; matches both `Double.exe` and `SpooferMax.exe`.
+- `WebRAT_Opus_UPX_Packed_Generic_v1` — generic UPX-packed WebRAT/Opus stage; matches both `SystemSettings.exe` (DoubleCheat) and the SpooferMax inner UPX payload.
+- `WebRAT_Opus_Implant_Generic_v1` — generic unpacked WebRAT/Opus implant; matches both unpacked implants.
 
 Example:
 
@@ -183,7 +191,7 @@ See `rules/suricata_opus.rules` (hunting-only leads; validate false positives):
 - Scheduled task `\SecurityHealthService` (SYSTEM) launching `%LOCALAPPDATA%\Microsoft\SecurityHealthService.exe`.
 - Identical files `dasHost.exe` / `SecurityHealthSystray.exe` with SHA-256 `c52b525e…`.
 - Unexpected Defender exclusions for Windows / Program Files / Program Files (x86) / systemprofile AppData.
-- Temp drops `%TEMP%\DoubleLoader.exe`, `%TEMP%\SystemSettings.exe`.
+- Temp drops `%TEMP%\DoubleLoader.exe`, `%TEMP%\SystemSettings.exe`; also hunt RobRun-branded AutoIt binders dropping `SystemSettings.exe` + `SpooferMax.exe` into a user `Desktop\source_code` directory (see §9).
 - SYSTEM PowerShell from masqueraded `SecurityHealthService.exe` executing `Add-MpPreference -ExclusionPath`.
 - Process/telemetry for `SystemSettings.exe` or `SecurityHealthService.exe` reading browser credential stores or temp copies named `inv_<pid>_*`.
 
@@ -235,3 +243,42 @@ If this package was executed on a Windows host:
 | Data Encrypted for Impact? | Not observed |
 | Exfiltration Over C2 Channel | T1041 |
 | Non-Application Layer Protocol / Web Protocols | T1095 / T1071.001 |
+
+---
+
+## 9. Cross-Bundle Analysis — `SpooferMax.exe` (RobRun Binder)
+
+Static analysis confirms that `SpooferMax.exe` is a second **WebRAT / Web_RAT ("Opus")** bundle (high confidence for the embedded `SystemSettings.exe` implant). It was analyzed statically only; no sample or extracted payload was executed on the analysis host or in the VM.
+
+### 9.1 Outer binder and AutoIt archive
+
+- **Outer file:** `Source/Spoof/SpooferMax.exe`, 16,653,312 bytes, SHA-256 `983704918fbd2d2ea451f37a117a452fd3215ef872679dcb19dd68b3377d5843`; PE32 x86 GUI, 6 sections (`.text`/`.rdata`/`.data`/`.fptable`/`.rsrc`/`.reloc`), entry RVA `0x20fab`, `requireAdministrator` manifest, icon group `ROBRUN_ICON`.
+- **AutoIt packaging:** `This is a third-party compiled AutoIt script` stub marker, two copies of the 16-byte `AU3!EA06` signature prefix, RCDATA `SCRIPT` resource (15,673,068 B, SHA-256 `b02603e2…`).
+- **Decoded script behavior:** `#RequireAdmin`; creates a build-user `Desktop\source_code` directory (build paths/usernames redacted); `FileInstall`s both embedded PEs there; launches `SystemSettings.exe` hidden/elevated (`runas`), then `SpooferMax.exe` hidden/elevated, then opens the directory.
+- **Embedded archive entries:**
+  - `SystemSettings.exe` — 2,654,112 B, SHA-256 `166dabbc59e586252c000a83ff42ebb4766f8f99a4d4f9eba51065f2cff073df` (encrypted stage-1 loader).
+  - `SpooferMax.exe` (saved as `SpooferMax_payload.exe`) — 13,012,906 B, SHA-256 `63026f50ea380f4b093448730a2b85fcbc1409c75bb2b48a76ed7b82c596e232` (RobRun HWID-spoofer companion).
+
+### 9.2 Embedded `SystemSettings.exe` → WebRAT / Opus implant
+
+1. **Stage-1 loader stub:** PE32+ x64 GUI, entry `0x140001010`; `.data` RVA `0x38000` size `0x24c000` (entropy 8.0), `.rdata` RVA `0x27000` size `0x10326`, `.fptable` RVA `0x287000`, TLS directory RVA `0x32c00`. Masquerades metadata via an invalid overlay security directory carrying a Realtek signer certificate, Logitech `ctfmon.exe`/`System Tray Host` version info, and manifest `Client.EWYBRMRC.Host`.
+2. **Stage-1 decryption:** the entry stub decrypts `.data` and `.rdata` with a 32-byte key at RVA `0x32c38` (`FUN_14000ce20`, `FUN_14000d170`) and transfers control to loader RVA `0xe440` (`FUN_14000e440` → `FUN_14000eba0` + `FUN_14000e2c0`). Decrypted `.rdata` reveals a loader framework: `[STOMP]` module stomping, `[WD] guard` watchdog, `[PERSIST]`/`[SVC]` Run/RunOnce/`UserInitMprLogonScript`, `[RTP]` ETW/AMSI unhooking (`EtwEventWrite`, `AmsiScanBuffer`), log file `C:\Users\Public\stub_log.txt`, and heartbeat `[HB] alive`. Decrypted `.data` exposes service names `AppSyncService.exe`/`AppProtectionSvc.exe` and mutex `Local\TJZEYUad30d3d680`.
+3. **Payload decryption (`FUN_14000b1c0` → `FUN_140003fb0`):** 32-byte key at RVA `0x2832b0` is SHA-256-derived into an AES-256 key; 16-byte IV at RVA `0x2832d0`; AES-256-CBC decrypts the blob at RVA `0x38180` (encrypted length 2,404,656; expected decompressed length 2,406,400); LZNT1 decompression (`RtlDecompressBuffer` format 2) yields a 2,406,400-byte PE saved as `SpooferMax_SystemSettings_unpacked.exe` (SHA-256 `8e2235eb…`).
+4. **UPX-packed inner payload:** 3 sections `UPX0`/`UPX1`/`UPX2`, entry RVA `0x63dd60`; imports match the Opus/WebRAT packer-stage signature (`advapi32!CredFree`, `d3d11!D3D11CreateDevice`, `mf!MFEnumDeviceSources`). Matches `Opus_Implant_SystemSettings_UPX_Packed_v1` and `WebRAT_Opus_UPX_Packed_Generic_v1`.
+5. **Final WebRAT/Opus implant:** static `upx -d` yields a 6,496,256-byte PE (SHA-256 `7b19141f3546b4f25916e5b52dce7b36e739ce68e0756afbe7248c3b514c6baa`, entry `0x388c30`) with core markers `opus`/`Opus`, `salat/2.0`, `X-HWID`, `X-Offset`, `OpusUpdate`, `OpusSvc`, `opus-runscript`, `opus-installscript`, `Clients/DiscordTokens.txt`, `src/makelog/invdump/`, `dQw4w9WgXcQ:`, `tonapi.io`, `orbs.network`, and `INV-HWID-PLACEHOLDER`. It matches `Opus_Implant_SystemSettings_Unpacked_v1` and `WebRAT_Opus_Implant_Generic_v1`. It is a different build from the DoubleCheat implant (6,508,544 B, SHA-256 `187ba549…`) but the same WebRAT/Opus family/archetype.
+
+### 9.3 Companion `SpooferMax_payload.exe`
+
+- PE32+ x64 GUI PyInstaller CArchive (Python 3.15, 35 entries); overlay package starts at `0x53600` (12,671,402 B).
+- Main script entry `robrun_spoofer (1)` decompresses to 63,492 B (SHA-256 `a8fbf879…`); Tkinter UI identifies itself as **"RobRun Spoofer"** with hardware-ID spoofing strings (`DISK SERIAL`, `MAC ADDRESS`, `SMBIOS UUID`, `BIOS SERIAL`, `VOLUME ID`, `RAM SERIAL`, driver-level spoofing, wipe traces).
+- Contains no WebRAT/Opus markers and does not match the YARA rules. It is a companion HWID spoofer, not the WebRAT implant.
+
+### 9.4 Cross-bundle YARA validation and caveats
+
+| Rule | DoubleCheat bundle | SpooferMax bundle |
+|---|---|---|
+| `WebRAT_AutoIt_AU3EA06_Binder_Generic_v1` | Matches outer `Double.exe` | Matches outer `SpooferMax.exe` |
+| `WebRAT_Opus_UPX_Packed_Generic_v1` | Matches `SystemSettings.exe` | Matches inner UPX payload (`8e2235eb…`) |
+| `WebRAT_Opus_Implant_Generic_v1` | Matches unpacked implant | Matches final unpacked implant (`7b19141f…`) |
+
+The encrypted stage-1 stub and the RobRun spoofer companion are negative controls for the implant rules. No dynamic replay was performed for `SpooferMax.exe`; the network indicators in §3–§5 come from the DoubleCheat replay and are not proven specific to the SpooferMax build without validation. The outer bundle does not contain plaintext C2 domains, and the runtime infrastructure for its inner implant was not independently observed.
