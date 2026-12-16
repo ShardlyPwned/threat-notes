@@ -1,6 +1,6 @@
 # SpooferMax / RobRun / WebRAT (Opus)
 
-Static analysis only. The sample and extracted payloads were not executed.
+Static analysis only.
 
 ## Files
 
@@ -23,4 +23,4 @@ Static analysis only. The sample and extracted payloads were not executed.
 ## Detection notes
 
 - YARA matches are recorded in `iocs.json`. The encrypted stage-1 stub and the RobRun companion are negative controls for the implant rules.
-- Network behavior was not observed for this bundle. DoubleCheat network indicators are not assumed specific to this build.
+- No network behavior observed; DoubleCheat network indicators are not confirmed for this build.

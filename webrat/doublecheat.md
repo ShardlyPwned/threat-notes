@@ -1,6 +1,6 @@
 # DoubleCheat / WebRAT (Opus)
 
-Dynamic replay was performed in an isolated Windows 10 VM. No real credentials were present.
+Replayed in an isolated Windows 10 VM; no real credentials.
 
 ## Files
 
@@ -37,5 +37,5 @@ Runtime masquerade copies use the same `SystemSettings.exe` hash at:
 ## Notes
 
 - Static WebRAT/Opus markers: `OpusUpdate`, `OpusSvc`, `opus-runscript`, `opus-installscript`, `salat/2.0`, `X-HWID`, `X-Offset`, `src/makelog/invdump/`.
-- Only certificate-corroborated domains are listed. User-supplied mirror/onion/Telegram details are omitted.
+- Network indicators are from VM replay and certificate data; mirror/onion/Telegram indicators omitted as unverified.
 - If run on a host: remove the scheduled task, masquerade copies, temp drops, Run/Startup entries, `OpusUpdate`/`OpusSvc` services, `opus-runscript`/`opus-installscript` tasks, and added Defender exclusions. Rotate credentials and wallet keys.
