@@ -1,0 +1,741 @@
+{
+  "meta": {
+    "title": "Public Defensive IOC Bundle — DoubleCheat / WebRAT (Opus)",
+    "generated_utc": "2026-12-16",
+    "classification": "malware",
+    "branch": "B",
+    "confidence": "high",
+    "family": "WebRAT / Web_RAT / Opus stealer-RAT",
+    "family_aliases": [
+      "WebRAT",
+      "Web_RAT",
+      "Opus"
+    ],
+    "method": "Static analysis plus two controlled replays in an isolated Windows 10 VM (Sysmon, PowerShell 4104, process/network polling, ProcDump memory dumps, QEMU filter-dump pcap). No malware was executed on the analysis host.",
+    "handling": "Public sanitized defensive artifact. No malware binaries, raw memory dumps/pcaps, private embedded keys/tokens, credentials, or unverified personal attribution identifiers are included.",
+    "redactions": "Private embedded config token, cheat/login key, build/operator usernames/contact, test-VM HWID hash/GUID markers, internal file paths, and unverified personal attribution identifiers were removed or replaced with placeholders."
+  },
+  "file_hashes": [
+    {
+      "artifact": "Double.exe",
+      "role": "Outer AutoIt binder / dropper",
+      "size": 51299328,
+      "sha256": "309afce7f67185255f2a17842dbda681a1ed74311718faf2a00cce1dde3f0bfa",
+      "format": "PE32 x86 GUI, AutoIt v3.3.16 AU3!EA06 binder"
+    },
+    {
+      "artifact": "RCDATA SCRIPT resource",
+      "role": "Embedded AutoIt AU3!EA06 SCRIPT archive",
+      "size": 50276911,
+      "sha256": "e7681b4f3b43295a88e018d3261e1de83ffa4286033c8cb13ec7971bac91f048"
+    },
+    {
+      "artifact": "AutoIt token stream",
+      "role": "Decompressed AutoIt script token stream",
+      "size": 17930,
+      "sha256": "588902ba6dfabcbfc182b9c0b7793650cf55fd3a1a8dc763e30d845dc37ede42"
+    },
+    {
+      "artifact": "DoubleLoader.exe",
+      "role": "Embedded fake cheat GUI (PyInstaller/PySide6, Python 3.15)",
+      "size": 47858923,
+      "sha256": "0dc05b711b88fa5b34388cf66f2e1b092f319cf639dad28e9c14c78b71656b2d",
+      "format": "PE32+ x64 GUI, PyInstaller CArchive"
+    },
+    {
+      "artifact": "SystemSettings.exe",
+      "role": "Embedded WebRAT/Opus stealer-RAT, UPX-packed",
+      "size": 2412032,
+      "sha256": "c52b525e8930e74eb52806e3f3e7fd72b12095f3e00fcbad1da7f8516e8b59c6",
+      "format": "PE32+ x64 GUI, UPX 5.2.1",
+      "note": "Same hash observed in runtime masquerade copies named SecurityHealthService.exe, dasHost.exe, SecurityHealthSystray.exe"
+    },
+    {
+      "artifact": "SystemSettings_unpacked.exe",
+      "role": "Statically UPX-unpacked implant",
+      "size": 6508544,
+      "sha256": "187ba549c946065376ac753b08c31c26d0dd33346752751648eeee4897e43125",
+      "format": "PE32+ x64 GUI, 6 sections"
+    }
+  ],
+  "artifact_provenance": {
+    "dropper": "AutoIt v3.3.16 compiled script (AU3!EA06, requireAdministrator) with FILE archive entries for loader script, DoubleLoader.exe and SystemSettings.exe.",
+    "runtime_argv": "SystemSettings.exe launched with no command-line parameters (path only); working directory is the dropped temp directory.",
+    "dropper_destinations": [
+      "%TEMP%/user build temp directory hardcoded in bot",
+      "DoubleLoader.exe and SystemSettings.exe written with overwrite flag"
+    ]
+  },
+  "network": {
+    "summary": "Runtime replay resolved and contacted fsbrf.org (141.133.204.75) and cazar.cc (104.21.11.52 / 172.67.165.44) via DoH, QUIC/HTTP3, and TCP TLS 1.3. TLS leaf certificate for fsbrf.org has CN=webrat.to and SANs fsbrf.org, webrat.to, wrapi.org.",
+    "domains": [
+      {
+        "value": "fsbrf.org",
+        "role": "Runtime bootstrap/C2 domain",
+        "ips": [
+          "141.133.204.75"
+        ],
+        "evidence": "DoH A query, QUIC/UDP443 attempt, TCP TLS443 SNI; HTTP POST /sal/ and 200 JSON response from Angie/1.12.4"
+      },
+      {
+        "value": "cazar.cc",
+        "role": "Runtime config/control domain",
+        "ips": [
+          "104.21.11.52",
+          "172.67.165.44"
+        ],
+        "evidence": "QUIC/HTTP3 SNI ALPN h3 then TCP TLS443; HTTP 200 JSON and base64 config JSON"
+      },
+      {
+        "value": "webrat.to",
+        "role": "WebRAT family domain",
+        "evidence": "Subject CN and SAN of TLS leaf certificate served for fsbrf.org; not separately contacted"
+      },
+      {
+        "value": "wrapi.org",
+        "role": "Domain in TLS certificate SAN",
+        "evidence": "SAN of TLS leaf certificate served for fsbrf.org; not separately contacted"
+      },
+      {
+        "value": "wruser.org",
+        "role": "DoH query target only (no A answer)",
+        "evidence": "DoH A query via 1.1.1.1, dns.google, 8.8.8.8; only SOA returned; not connected"
+      },
+      {
+        "value": "morkovka.cn",
+        "role": "Observed in process-memory context only; unconfirmed",
+        "confidence": "low"
+      },
+      {
+        "value": "sa1atik.cn",
+        "role": "Observed in process-memory context only; unconfirmed",
+        "confidence": "low"
+      },
+      {
+        "value": "dns.google",
+        "role": "DoH endpoint (benign shared service; contextual)",
+        "ips": [
+          "8.8.8.8",
+          "8.8.4.4"
+        ]
+      },
+      {
+        "value": "tonapi.io",
+        "role": "TON wallet balance API referenced by static wallet-check code (not contacted in bounded replay)",
+        "confidence": "static"
+      },
+      {
+        "value": "orbs.network",
+        "role": "TON wallet balance API referenced by static wallet-check code (not contacted in bounded replay)",
+        "confidence": "static"
+      }
+    ],
+    "ips": [
+      {
+        "value": "141.133.204.75",
+        "role": "fsbrf.org C2/bootstrap endpoint"
+      },
+      {
+        "value": "104.21.11.52",
+        "role": "cazar.cc endpoint (Cloudflare)"
+      },
+      {
+        "value": "172.67.165.44",
+        "role": "cazar.cc endpoint alternate (Cloudflare)"
+      },
+      {
+        "value": "1.1.1.1",
+        "role": "DoH resolver observed (shared benign service; context only)"
+      },
+      {
+        "value": "8.8.8.8",
+        "role": "DoH resolver observed (dns.google; shared benign service; context only)"
+      },
+      {
+        "value": "8.8.4.4",
+        "role": "DoH resolver observed (dns.google; shared benign service; context only)"
+      }
+    ],
+    "urls_and_paths": [
+      {
+        "value": "POST /sal/",
+        "host": "fsbrf.org",
+        "role": "Runtime bootstrap HTTP request",
+        "format": "Content-Type application/json; Content-Length 88; Connection keep-alive; body pattern fields 1-4"
+      },
+      {
+        "value": "GET /dns-query?name=fsbrf.org&type=A",
+        "host": "1.1.1.1",
+        "role": "Observed DoH query"
+      },
+      {
+        "value": "GET /resolve?name=wruser.org&type=A",
+        "host": "dns.google",
+        "role": "Observed DoH query (no A answer)"
+      },
+      {
+        "value": "/sal//qqkb/",
+        "role": "Static string block consisting of adjacent /sal/ (confirmed bootstrap path) and /qqkb/ (static candidate control/WebSocket path; not observed in encrypted replay)"
+      },
+      {
+        "value": "/getAddressInformation?address=",
+        "role": "Electrum-style wallet balance query (static)"
+      },
+      {
+        "value": "/blockchain/accounts/.../active",
+        "role": "Blockchain address-active check (static)"
+      },
+      {
+        "value": "eth_call JSON-RPC template",
+        "role": "Crypto token balance query (static)"
+      }
+    ],
+    "headers_user_agents": [
+      {
+        "name": "User-Agent",
+        "value": "salat/2.0",
+        "role": "Observed on DoH/HTTP client requests; static header"
+      },
+      {
+        "name": "Accept",
+        "value": "application/dns-json",
+        "role": "Observed DoH response type"
+      },
+      {
+        "name": "X-HWID",
+        "role": "Chunked upload header (static)"
+      },
+      {
+        "name": "X-Offset",
+        "role": "Chunked upload header (static)"
+      },
+      {
+        "name": "Content-Type",
+        "value": "application/octet-stream",
+        "role": "Chunked upload body type (static)"
+      },
+      {
+        "name": "Content-Type",
+        "value": "application/json",
+        "role": "Observed POST /sal/ content type"
+      }
+    ],
+    "protocols": [
+      "DoH JSON via 1.1.1.1 TLS 1.3 and fallback dns.google via 8.8.8.8/8.8.4.4",
+      "QUIC/HTTP3 attempted first (ALPN h3) to fsbrf.org/cazar.cc, then TCP TLS 1.3 fallback on port 443",
+      "HTTP/1.1 POST /sal/ and JSON responses via Cloudflare/Angie",
+      "WebSocket ws:// and wss:// client code present; not observed in bounded replay",
+      "Custom SOCKS/P2 framed UDP tunnel code present; not observed in bounded replay",
+      "Chunked upload metadata code present; not triggered in bounded replay"
+    ],
+    "webhook_urls": [],
+    "telegram_bot_urls": [],
+    "paste_site_urls": []
+  },
+  "runtime_bootstrap": {
+    "request": {
+      "method": "POST",
+      "path": "/sal/",
+      "host": "fsbrf.org",
+      "headers": "Host: fsbrf.org; Content-Type: application/json; Content-Length: 88; Connection: keep-alive",
+      "body_pattern": {
+        "1": 1,
+        "2": "<32-hex HWID-derived hash>",
+        "3": "<redacted private config token>",
+        "4": "<version, observed 26.12.11>"
+      }
+    },
+    "response": {
+      "status": "HTTP/1.1 200 OK",
+      "server": "Angie/1.12.4",
+      "cdn": "Cloudflare",
+      "content_type": "application/json",
+      "body_pattern": "{\"1\":\"1\",\"2\":0,\"3\":\"\",\"4\":\"<base64 256-byte opaque blob>\"}",
+      "field4_decoded_size": 256,
+      "field4_decoded_sha256": "2a491c9d8c792aadcffebc5507f7c3382c1140ad4c987c4c0ab05a2f464205a4"
+    },
+    "config_response": {
+      "decoded_json": {
+        "v": 1,
+        "install": 2,
+        "install_count": 3,
+        "sets_comment": "",
+        "install_paths": "",
+        "script": "<base64 Defender-exclusion PowerShell>",
+        "install_autorun": 1,
+        "autorun_service": 2
+      },
+      "note": "install_count=3 is a protocol/config field, not verified global installation statistics."
+    },
+    "additional_observations": [
+      "System fingerprint JSON object with fields for build token, OS, hostname, user, active window, CPU, GPU, RAM, uptime, version, admin/camera/service flags and executable path (values omitted).",
+      "Numeric status response objects observed with codes 15601, 15481, 17119, 19689; semantics not fully decoded."
+    ]
+  },
+  "persistence": {
+    "static_capabilities": {
+      "registry_run_keys": [
+        "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+        "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+        "Software\\Microsoft\\Windows\\CurrentVersion\\Run"
+      ],
+      "startup_folder": "Microsoft\\Windows\\Start Menu\\Programs\\Startup",
+      "startup_file_extensions": [
+        ".lnk",
+        ".bat",
+        ".cmd"
+      ],
+      "service_names": [
+        "OpusUpdate",
+        "OpusSvc"
+      ],
+      "task_names_or_scripts": [
+        "opus-installscript",
+        "opus-runscript"
+      ],
+      "install_dirs": [
+        "C:\\Program Files",
+        "C:\\Program Files (x86)"
+      ],
+      "config_fields": [
+        "install",
+        "install_count",
+        "install_autorun",
+        "autorun_service",
+        "sets_comment",
+        "install_paths"
+      ],
+      "self_delete": "Self-rename to random 6-character name + FileRenameInfo/FileDispositionInfo deletion (FUN_14011e1cd, src/uninstall.rs)"
+    },
+    "runtime_confirmed": {
+      "scheduled_task": {
+        "name": "SecurityHealthService",
+        "path": "\\",
+        "principal": "SYSTEM (S-1-5-18), RunLevel HighestAvailable",
+        "action": "%LOCALAPPDATA%\\Microsoft\\SecurityHealthService.exe",
+        "triggers": [
+          {
+            "type": "BootTrigger",
+            "repetition": "every 3 minutes for 30 days"
+          },
+          {
+            "type": "TimeTrigger",
+            "repetition": "every 3 minutes for 30 days; start boundary set a few minutes after task creation"
+          }
+        ],
+        "task_file": "C:\\Windows\\System32\\Tasks\\SecurityHealthService"
+      },
+      "masquerade_copies": [
+        {
+          "path": "%LOCALAPPDATA%\\Microsoft\\SecurityHealthService.exe",
+          "sha256": "c52b525e8930e74eb52806e3f3e7fd72b12095f3e00fcbad1da7f8516e8b59c6",
+          "size": 2412032
+        },
+        {
+          "path": "%LOCALAPPDATA%\\Temp\\dasHost.exe",
+          "sha256": "c52b525e8930e74eb52806e3f3e7fd72b12095f3e00fcbad1da7f8516e8b59c6",
+          "size": 2412032
+        },
+        {
+          "path": "%LOCALAPPDATA%\\VirtualStore\\SecurityHealthSystray.exe",
+          "sha256": "c52b525e8930e74eb52806e3f3e7fd72b12095f3e00fcbad1da7f8516e8b59c6",
+          "size": 2412032
+        }
+      ],
+      "marker_files": "Empty files named by a GUID derived from the victim HWID hash under %LOCALAPPDATA%\\Microsoft and %LOCALAPPDATA%\\VirtualStore.",
+      "behavior": "Original SystemSettings.exe copied itself to the masqueraded SecurityHealthService.exe path, created the SYSTEM scheduled task, then exited; the SYSTEM task process spawned PowerShell to add Defender exclusions and continued C2 connections."
+    }
+  },
+  "execution_and_process": {
+    "outer_binder_behavior": [
+      "Create %TEMP% path hardcoded as C:\\Users\\<user>\\AppData\\Local\\Temp",
+      "FileInstall DoubleLoader.exe and SystemSettings.exe to that directory (overwrite flag 1)",
+      "ShellExecute SystemSettings.exe then DoubleLoader.exe with 'runas' and @SW_HIDE"
+    ],
+    "implant_capabilities": [
+      "Arbitrary command/script execution (runscript, installscript, runscript as user or SYSTEM)",
+      "Task creation commands start_task, create_task, create_task_as_system",
+      "Execution in interactive sessions via stolen/WTS tokens (execute_in_session_as_user, WTSQueryUserToken, DuplicateTokenEx, CreateProcessAsUserW, CreateProcessWithTokenW, ImpersonateLoggedOnUser)",
+      "Token privilege escalation (SeDebugPrivilege, SeTcbPrivilege, SeAssignPrimaryTokenPrivilege; AdjustTokenPrivileges)",
+      "SCM bypass/relaunch logic (scm_bypass::maybe_bypass_scm, bypass_triggered, services.exe check)",
+      "Shell/cmd and PowerShell launching (cmd.exe, powershell.exe, pwsh.exe) hidden",
+      "Process suspension/resumption via NtSuspendProcess/NtResumeProcess",
+      "Window management (WM_CLOSE, ShowWindow min/max/restore)",
+      "Screen capture (BitBlt/GDI or DXGI Desktop Duplication), camera capture (Media Foundation), sound playback, input/key hooks (SetWindowsHookExW/GetAsyncKeyState)",
+      "File manager zip/download/upload/delete operations"
+    ],
+    "injection_targets": [
+      "No WriteProcessMemory/VirtualAllocEx imports found in SystemSettings_unpacked.exe; primary abuse is token/session creation rather than classic remote code injection",
+      "Token theft targets: user processes in interactive sessions, services.exe, lsass.exe (enumerated/monitored process names)"
+    ],
+    "process_names_of_interest": [
+      "services.exe",
+      "explorer.exe",
+      "svchost.exe",
+      "smss.exe",
+      "csrss.exe",
+      "lsass.exe",
+      "wininit.exe",
+      "spoolsv.exe",
+      "dwm.exe",
+      "taskhostw.exe",
+      "taskhost.exe",
+      "audiodg.exe",
+      "runtimebroker.exe",
+      "sihclient.exe",
+      "dashost.exe",
+      "wmiprvse.exe",
+      "searchhost.exe",
+      "startmenuexperiencehost.exe",
+      "shellexperiencehost.exe",
+      "lockapp.exe",
+      "fontdrvhost.exe",
+      "conhost.exe",
+      "dllhost.exe",
+      "werfault.exe",
+      "taskmgr.exe",
+      "notepad.exe",
+      "calc.exe",
+      "mspaint.exe",
+      "powershell.exe",
+      "cmd.exe",
+      "chrome.exe",
+      "msedge.exe",
+      "brave.exe",
+      "firefox.exe"
+    ],
+    "evidence": [
+      "0x1404b09c0..0x1404b0a2a (process name list)",
+      "0x1404d63fc/0x1404d6435/0x1404d646e (PowerShell paths)",
+      "0x1404d63c1 opus-runscript, 0x1404b0b08 installscript",
+      "0x1404b1bfe/0x1404b1c28/0x1404b1c50 (start_task/create_task/create_task_as_system)",
+      "0x1404ad1f8 execute_in_session_as_user",
+      "0x1404b4588/0x1404b4599 NtSuspendProcess/NtResumeProcess"
+    ]
+  },
+  "credential_and_data_theft": {
+    "browsers": {
+      "chromium_family": [
+        "Chrome",
+        "Chrome SxS",
+        "Chromium",
+        "Edge",
+        "Brave",
+        "Opera",
+        "Opera GX",
+        "Vivaldi",
+        "Yandex",
+        "360Browser",
+        "Maxthon",
+        "Torch",
+        "Sputnik",
+        "Iridium",
+        "Maple",
+        "CocCoc",
+        "Epic Privacy",
+        "Slimjet",
+        "Comodo Dragon",
+        "CentBrowser",
+        "Elements",
+        "Uran",
+        "Fenrir",
+        "Catalina",
+        "Coowon",
+        "Liebao",
+        "QIP Surf",
+        "Orbitum",
+        "Kometa",
+        "DCBrowser",
+        "UR Browser",
+        "Amigo"
+      ],
+      "gecko_family": [
+        "Firefox",
+        "SeaMonkey",
+        "Waterfox",
+        "K-Meleon",
+        "Thunderbird",
+        "IceDragon",
+        "Cyberfox",
+        "BlackHaw",
+        "Pale Moon",
+        "Mercury"
+      ],
+      "artifacts_stolen": [
+        "Cookies",
+        "Login Data (encryptedUsername/encryptedPassword)",
+        "Autofill/Web Data",
+        "Local State master keys",
+        "app_bound_encrypted_key",
+        "Firefox key4.db + logins.json + cookies.sqlite",
+        "NSS PK11SDR decryption"
+      ],
+      "evidence": [
+        "0x1404aad5a..0x1404aae96 (chrome.rs/gecko.rs fields)",
+        "0x1404d9d7f..0x1404d9f87",
+        "0x1404da6ad..0x1404dc6c0"
+      ]
+    },
+    "tokens_and_messengers": [
+      "Discord tokens from Local Storage leveldb using hardcoded key prefix dQw4w9WgXcQ: (0x1404db315)",
+      "Steam tokens from ConnectCache / local.vdf / registry SOFTWARE\\Valve\\Steam (0x1404d99ca..0x1404d9b1b)",
+      "Roblox cookies from CookiesData DPAPI blob (0x1404dad45..0x1404daeb6)",
+      "Telegram Desktop / AyuGram / Kotatogram token paths (0x1404dc59e..0x1404dc664)",
+      "MAX messenger credential vault (0x1404d8cca, 0x1404b0480)"
+    ],
+    "crypto_wallets": {
+      "extensions_count": "100+ extension IDs for MetaMask, Binance, Coinbase, Phantom, TronLink, Trust Wallet, ExodusWeb3, Rabby, OKX, Keplr, Maiar, TerraStation, TokenPocket, Tonkeeper, MyTonWallet, SuiWallet, etc.",
+      "desktop_wallets": [
+        "Exodus",
+        "Electrum",
+        "AtomicWallet",
+        "Guarda",
+        "Coinomi",
+        "Jaxx",
+        "Armory",
+        "Bytecoin",
+        "Ethereum keystore"
+      ],
+      "balance_queries": [
+        "tonapi.io",
+        "orbs.network",
+        "/getAddressInformation",
+        "/blockchain/accounts/.../active",
+        "eth_call JSON-RPC"
+      ],
+      "evidence": [
+        "0x1404b056f (wallet extension list); 0x1404af768..0x1404af8aa"
+      ]
+    },
+    "windows_secrets": [
+      "CredEnumerateW / CredReadW Windows Credential Manager enumeration",
+      "CryptUnprotectData (DPAPI) for Chromium Local State/encrypted_key and Roblox CookiesData",
+      "NCryptOpenStorageProvider/NCryptOpenKey/NCryptDecrypt CNG",
+      "System/user reconnaissance via WMI (video controller, OS caption, processor, camera, total physical memory, username, computername, uptime)",
+      "HWID from registry SOFTWARE\\Microsoft\\Cryptography\\MachineGuid or C:\\Windows\\System32\\restore\\MachineGuid.txt (0x1404d4d73, 0x1404af6cd)"
+    ],
+    "staging_files": [
+      "Clients/DiscordTokens.txt",
+      "Clients/SteamTokens.txt",
+      "Clients/Roblox.txt",
+      "Clients/MAX.txt",
+      "Browsers/Cookies_*",
+      "Browsers/Logins_*",
+      "Browsers/Token_*",
+      "Browsers/Autofills_*",
+      "UserInformation.txt",
+      "worklog.txt",
+      "actwin_parent.log",
+      "actwin_reader.log",
+      "actwin_child.log",
+      "try_run.log",
+      "inv_*"
+    ],
+    "evidence": [
+      "0x1404a7bee..0x1404a813a",
+      "0x1404d8dfd..0x1404d9e36",
+      "FUN_1401292c7 (MakeDump), FUN_14012112a"
+    ]
+  },
+  "defense_evasion": [
+    {
+      "technique": "UPX packing",
+      "detail": "SystemSettings.exe is UPX 5.2.1 packed (UPX0/UPX1/UPX2). Unpacks to 6,508,544-byte PE with full imports",
+      "evidence": "inspect_pe_overlay/imports; unpacked SHA-256 187ba549..."
+    },
+    {
+      "technique": "Windows Defender exclusion tampering via PowerShell",
+      "detail": "Base64 PowerShell adds Add-MpPreference -ExclusionPath for special folders 36 (Windows), 38 (Program Files), 42 (Program Files x86), 26 (ApplicationData), 28 (LocalApplicationData)",
+      "evidence": "base64 string at 0x1404b34a8 (decompressed in [internal-analysis-artifact] context), decoded in REPORT.md; used by FUN_1400eac0c"
+    },
+    {
+      "technique": "Privilege manipulation / SCM bypass",
+      "detail": "SeDebugPrivilege, SeTcbPrivilege, SeAssignPrimaryTokenPrivilege; scm_bypass::maybe_bypass_scm; SetThreadToken/ImpersonateLoggedOnUser; services.exe check and CreateProcessW fork",
+      "evidence": "0x1404d6294, 0x1404d634e, 0x1404b4392, FUN_14009a5af"
+    },
+    {
+      "technique": "TLS verification bypass in custom verifier",
+      "detail": "NoVerifyRustlsVerifier/NoVerifier strings in binary, alongside webpki verifier for normal paths",
+      "evidence": "0x1404dcf58"
+    },
+    {
+      "technique": "Self-deletion/uninstall",
+      "detail": "Renames current executable to random 6-char name and marks FileDispositionInfo to delete on close",
+      "evidence": "FUN_14011e1cd (src/uninstall.rs)"
+    },
+    {
+      "technique": "Hidden execution and elevation",
+      "detail": "AutoIt manifest requireAdministrator; ShellExecute runas with SW_HIDE; child session/session 0 migration; CreateProcess hidden",
+      "evidence": "Double.exe manifest (resources/manifest.xml); function FUN_1401141bd; strings 0x1404d5bac 'runas'"
+    },
+    {
+      "technique": "Debugger/process query API",
+      "detail": "NtQueryInformationProcess imported and referenced; NtQueryObject fallback; not conclusively tied to anti-debug vs token inspection",
+      "evidence": "import ntdll NtQueryInformationProcess; 0x1404d9e88; 0x1404db6f8"
+    },
+    {
+      "technique": "Runtime Defender exclusion script executed via SYSTEM PowerShell",
+      "detail": "Decoded C2 config script was executed by PowerShell spawned from masqueraded SecurityHealthService.exe as SYSTEM; exclusions added for Windows, Program Files, Program Files (x86), systemprofile AppData Local/Roaming (plus pre-existing lab exclusions).",
+      "evidence": "PowerShell 4104 event at 2026-12-16T04:29:27.610Z; Sysmon E13 04:29:50-51Z; replay-cleanup-log"
+    },
+    {
+      "technique": "Persistence masquerading as Microsoft Security Health service/task",
+      "detail": "Self-copy to %LOCALAPPDATA%\\Microsoft\\SecurityHealthService.exe; scheduled task SecurityHealthService (SYSTEM, boot + 3-minute repetition, P30D) plus copies named dasHost.exe and SecurityHealthSystray.exe.",
+      "evidence": "Sysmon run2; task_SecurityHealthService.xml; replay-cleanup-log"
+    }
+  ],
+  "commands_and_capabilities": [
+    "UploadUrl: download URL to destination path (HTTP/HTTPS only), payload expected '<url>\\n<dest>'",
+    "Upload / Unzip / zip / delete: exfiltrate files or unpack archives; payload expected '<path>[\\n<dest>]' or '<zip>\\n<dest>'",
+    "runscript / installscript / opus-runscript / opus-installscript: execute scripts via powershell/cmd or install components",
+    "start_task / create_task / create_task_as_system: launch/install tasks or services with elevation/SYSTEM",
+    "execute_in_session_as_user: launch process in specified session (sid) using stolen session token",
+    "screenshot / screen_subprocess_capture / screen-capture-dxgi / screen-capture-blt / screen-input",
+    "camera-capture / sound-playback / keytest-hook: media/input capture",
+    "makelog / MakeDump: collect browser/wallet/token/credential/userinfo/screenshot data into zip",
+    "startSocks / p2 tunnel / proxy / childSession / migrate_session / screen_session / elevate",
+    "filemanager zip/write/delete; taskmanager close/minimize/maximize/restore; suspend/resume process",
+    "uninstall / self-delete"
+  ],
+  "mutexes_ipc_markers": [
+    "Global\\WEBR_B2O8GRZKSDYS (base64 literal R2xvYmFsXFdFQlJfQjJPOEdSWktTRFlT at 0x1404b3488)",
+    "opus-child-stdin (0x1404d5d28)",
+    "OpusElvMigrate, OpusElvScreen, OpusElvChild (0x1404d8ac4)",
+    "OpusUpdate / OpusSvc (service names 0x1404b0b60/0x1404b0b6a)",
+    "opus-runscript / opus-installscript (task names 0x1404d63c1/0x1404d66de)",
+    "FRAME_BEGIN_UDP / FRAME_UDP_BOUND / FRAME_UDP (tunnel protocol frames)",
+    "screen-capture-dxgi-fgwatch, actwin_subprocess_start, childSession-as-user-sid"
+  ],
+  "filesystem_indicators": [
+    "C:\\Users\\<user>\\AppData\\Local\\Temp (hardcoded drop directory in AutoIt script)",
+    "%TEMP%\\DoubleLoader.exe (intended FileInstall destination)",
+    "%TEMP%\\SystemSettings.exe (intended FileInstall destination)",
+    "C:\\Program Files\\... and C:\\Program Files (x86)\\... (install dirs)",
+    "C:\\Windows\\System32\\restore\\MachineGuid.txt (HWID fallback)",
+    "Clients\\DiscordTokens.txt, Clients\\SteamTokens.txt, Clients\\Roblox.txt, Clients\\MAX.txt",
+    "Browsers\\Cookies_*, Browsers\\Logins_*, Browsers\\Token_*, Browsers\\Autofills_*",
+    "UserInformation.txt, worklog.txt, actwin_parent.log, actwin_reader.log, actwin_child.log, try_run.log",
+    "actwin_reader.log, inv_* temp/collection names"
+  ],
+  "registry_indicators": [
+    "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+    "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+    "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run",
+    "SOFTWARE\\Microsoft\\Cryptography\\MachineGuid",
+    "Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\Repository\\Packages",
+    "SOFTWARE\\Valve\\Steam (SteamPath), Software\\Valve\\Steam\\ConnectCache (token theft)",
+    "SOFTWARE\\Classes\\tg\\shell\\open\\command (Telegram path lookup)"
+  ],
+  "certificate_evidence": {
+    "fsbrf_cert": {
+      "sha256": "d166fa86161008e37d2569303661c069394f2c8e39665da060f08ca3f827e4ad",
+      "size": 932,
+      "subject": "CN=webrat.to",
+      "issuer": "CN=YE1,O=Let's Encrypt,C=US",
+      "serial_hex": "5a7696c958dea45e8d6efe293865cc966b6",
+      "not_before_utc": "2026-11-21T14:05:37Z",
+      "not_after_utc": "2027-02-19T14:05:36Z",
+      "san": [
+        "fsbrf.org",
+        "webrat.to",
+        "wrapi.org"
+      ],
+      "evidence": "Recovered decrypted TLS server certificate in memory at first/second C2 connection; cert covers fsbrf.org/webrat.to/wrapi.org."
+    },
+    "cazar_cert": {
+      "sha256": "51bb3f37ae150deb4c11a7e201c94202d71a64341746d2850cdcda2f5299dfad",
+      "size": 911,
+      "subject": "CN=cazar.cc",
+      "issuer": "CN=YE2,O=Let's Encrypt,C=US",
+      "san": [
+        "*.cazar.cc",
+        "cazar.cc"
+      ],
+      "evidence": "Recovered decrypted TLS server certificate in cazar.cc-connection dump."
+    }
+  },
+  "community_supplied_unverified": {
+    "note": "Community-supplied WebRAT/Web_RAT panel/community context. Not contacted or independently validated; only webrat.to and wrapi.org are corroborated by the recovered TLS certificate. Unverified personal attribution identifiers and private operational details are intentionally excluded.",
+    "mirror_domains": [
+      "webr.at",
+      "webrat.to",
+      "webrat.org",
+      "webrat.es",
+      "webrat.uk"
+    ],
+    "onion_mirrors": [
+      "webratxaye7bisbksue6pl4bupvgvyi7lmo2lux7mzxkhkcqu6wd6nid.onion",
+      "webratxxxxcunmq2qcpbrs7kgnzka6qgakex35oa7u5my6ze5gtvosad.onion"
+    ],
+    "telegram_contacts": [
+      "@webrsupbot",
+      "@webnyashbot",
+      "@nyashsupportbot"
+    ],
+    "reseller_names": [
+      "nyashteam"
+    ],
+    "corroborated_by_certificate": [
+      "webrat.to",
+      "wrapi.org"
+    ],
+    "unconfirmed": [
+      "webr.at",
+      "webrat.org",
+      "webrat.es",
+      "webrat.uk",
+      "both onion mirrors",
+      "telegram contacts",
+      "nyashteam"
+    ]
+  },
+  "detection": {
+    "yara_rules": {
+      "file": "rules/opus_implant.yar",
+      "rules": {
+        "DoubleLoader_Outer_AutoIt_Binder_v1": "Outer AutoIt AU3!EA06 binder (Double.exe)",
+        "PyInstaller_PySide6_DoubleLoader_v1": "Decoy PyInstaller/PySide6 GUI (DoubleLoader.exe)",
+        "Opus_Implant_SystemSettings_UPX_Packed_v1": "UPX-packed WebRAT/Opus implant and identical masquerade copies",
+        "Opus_Implant_SystemSettings_Unpacked_v1": "UPX-unpacked WebRAT/Opus implant",
+        "Opus_Implant_Runtime_Memory_v1": "Live process-memory dumps containing runtime C2/config markers",
+        "WebRAT_Panel_Infrastructure_Strings_v1": "WebRAT/Web_RAT mirror/onion/Telegram/certificate-SAN strings"
+      }
+    },
+    "suricata_rules": {
+      "file": "rules/suricata_opus.rules",
+      "note": "Hunting-only leads; validate false positives before enforcement."
+    },
+    "hunting_notes": [
+      "Alert on TLS/QUIC SNI fsbrf.org or cazar.cc and endpoint 141.133.204.75 (use SNI/context; Cloudflare IPs are shared).",
+      "Alert on HTTP POST /sal/ with Host fsbrf.org and Content-Type application/json (if decrypted/reterminated).",
+      "Hunt DoH JSON requests with User-Agent salat/2.0 or Accept: application/dns-json; do not block shared DoH/CDN hosts globally without context.",
+      "Hunt scheduled task SecurityHealthService (SYSTEM) launching %LOCALAPPDATA%\\Microsoft\\SecurityHealthService.exe, plus dasHost.exe/SecurityHealthSystray.exe copies matching SystemSettings.exe hash.",
+      "Alert on unexpected Defender exclusions for Windows, Program Files, Program Files (x86), or systemprofile AppData Local/Roaming.",
+      "Treat webrat.to and wrapi.org as certificate-corroborated WebRAT indicators; other mirrors/onion/Telegram entries are unverified community context."
+    ]
+  },
+  "open_questions": [
+    {
+      "domain": "network/protocol",
+      "question": "Exact cazar.cc HTTP request path/headers/body and purpose/decryption of the 256-byte fsbrf.org field-4 blob remain unresolved."
+    },
+    {
+      "domain": "configuration",
+      "question": "Exact mapping of recovered config JSON keys to static settings offsets and whether vVxxzwjZWJ is a real parser key or Unicode-table artifact remains unproven."
+    },
+    {
+      "domain": "configuration/obfuscation",
+      "question": "How runtime-only domains (fsbrf.org, cazar.cc, wruser.org, morkovka.cn, sa1atik.cn) are stored/derived in the binary remains unresolved."
+    },
+    {
+      "domain": "network/infrastructure",
+      "question": "Exact roles of wruser.org (DoH queried, no A answer), morkovka.cn and sa1atik.cn (memory context only) remain unconfirmed."
+    }
+  ],
+  "evidence_summary": {
+    "method": "Two controlled replays in an isolated Windows VM; raw pcaps and memory dumps retained privately and not included in this public bundle.",
+    "packet_capture_analysis": "Saved pcap analysis confirmed TLS SNI fsbrf.org, cazar.cc, dns.google and endpoints 141.133.204.75, 104.21.11.52, 172.67.165.44, 1.1.1.1, 8.8.8.8, 8.8.4.4; QUIC/TCP/TLS protocols.",
+    "memory_analysis": "Live memory dumps recovered the POST /sal/ request, 200 JSON response, config JSON, Defender-exclusion script, and TLS certificates for fsbrf.org (CN webrat.to) and cazar.cc.",
+    "cleanup": "Test VM persistence was cleaned and the VM was stopped and reverted to its pre-run snapshot; original sample hashes unchanged."
+  }
+}

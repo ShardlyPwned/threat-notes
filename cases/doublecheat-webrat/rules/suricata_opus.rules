@@ -1,0 +1,48 @@
+# Hunting-only Suricata-style rules derived from static analysis + dynamic replay of Double.exe / SystemSettings.exe.
+# These are leads, not production signatures; validate thresholds/FP rates before deployment.
+# Note: fsbrf.org, cazar.cc and /sal/ are often inside TLS/QUIC; TLS-SNI/QUIC and endpoint rules are higher-value than HTTP URI rules on encrypted sessions.
+# sid range 9000001-9000099 reserved for this case.
+
+alert http any any -> any any (msg:"HUNT Opus implant HTTP User-Agent salat/2.0"; flow:established,to_server; http.user_agent; content:"salat/2.0"; bsize:9; reference:url,example.invalid/opus-analysis; classtype:trojan-activity; sid:9000001; rev:2;)
+
+alert http any any -> any any (msg:"HUNT Opus implant URI /sal//qqkb/ (static candidate path)"; flow:established,to_server; http.uri; content:"/sal//qqkb/"; fast_pattern; classtype:trojan-activity; sid:9000002; rev:2;)
+
+alert http any any -> any any (msg:"HUNT Opus implant URI /qqkb/ (low confidence, may FP)"; flow:established,to_server; http.uri; content:"/qqkb/"; classtype:trojan-activity; sid:9000003; rev:2;)
+
+alert http any any -> any any (msg:"HUNT Opus implant X-HWID header"; flow:established,to_server; http.header; content:"X-HWID"; nocase; classtype:trojan-activity; sid:9000004; rev:2;)
+
+alert http any any -> any any (msg:"HUNT Opus implant X-Offset header"; flow:established,to_server; http.header; content:"X-Offset"; nocase; classtype:trojan-activity; sid:9000005; rev:2;)
+
+alert http any any -> any any (msg:"INFO Client using DoH JSON resolver 1.1.1.1 dns-query pattern"; flow:established,to_server; http.host; content:"1.1.1.1"; http.uri; content:"/dns-query?name="; classtype:policy-violation; sid:9000006; rev:2;)
+
+alert http any any -> any any (msg:"INFO Client querying TON API (wallet balance theft indicator context)"; flow:established,to_server; http.host; content:"tonapi.io"; nocase; http.uri; content:"/v2/accounts/"; classtype:policy-violation; sid:9000007; rev:2;)
+
+alert http any any -> any any (msg:"INFO Client querying Orbs network API (wallet balance theft indicator context)"; flow:established,to_server; http.host; content:"orbs.network"; nocase; classtype:policy-violation; sid:9000008; rev:2;)
+
+alert tcp any any -> any any (msg:"HUNT Opus WebSocket path over non-standard port (sal//qqkb)"; flow:established,to_server; content:"GET"; depth:3; content:"/sal//qqkb/"; fast_pattern; content:"Upgrade: websocket"; nocase; distance:0; classtype:trojan-activity; sid:9000009; rev:2;)
+
+alert tls any any -> any any (msg:"HUNT Opus C2 TLS SNI fsbrf.org (runtime-observed bootstrap endpoint)"; flow:established,to_server; tls.sni; content:"fsbrf.org"; nocase; bsize:9; reference:url,example.invalid/opus-dynamic-analysis; classtype:trojan-activity; sid:9000010; rev:1;)
+
+alert tls any any -> any any (msg:"HUNT Opus C2 TLS SNI cazar.cc (runtime-observed config/control endpoint)"; flow:established,to_server; tls.sni; content:"cazar.cc"; nocase; bsize:8; reference:url,example.invalid/opus-dynamic-analysis; classtype:trojan-activity; sid:9000011; rev:1;)
+
+alert udp any any -> any any (msg:"HUNT Opus QUIC/HTTP3 SNI fsbrf.org"; flow:established,to_server; content:"fsbrf.org"; nocase; classtype:trojan-activity; sid:9000012; rev:1;)
+
+alert udp any any -> any any (msg:"HUNT Opus QUIC/HTTP3 SNI cazar.cc"; flow:established,to_server; content:"cazar.cc"; nocase; classtype:trojan-activity; sid:9000013; rev:1;)
+
+alert http any any -> any any (msg:"HUNT Opus C2 bootstrap POST /sal/ to fsbrf.org"; flow:established,to_server; http.host; content:"fsbrf.org"; nocase; http.uri; content:"/sal/"; startswith; http.method; content:"POST"; classtype:trojan-activity; sid:9000014; rev:1;)
+
+alert http any any -> any any (msg:"HUNT Opus POST URI /sal/ (low-confidence decrypted/reterminated hunt)"; flow:established,to_server; http.method; content:"POST"; http.uri; content:"/sal/"; startswith; classtype:policy-violation; sid:9000015; rev:1;)
+
+alert http any any -> any any (msg:"HUNT Opus DoH query for fsbrf.org or wruser.org"; flow:established,to_server; http.uri; content:"name="; content:"fsbrf.org"; nocase; distance:0; classtype:trojan-activity; sid:9000016; rev:1;)
+
+alert http any any -> any any (msg:"HUNT Opus DoH query for wruser.org"; flow:established,to_server; http.uri; content:"name=wruser.org"; nocase; classtype:policy-violation; sid:9000017; rev:1;)
+
+alert ip any any -> 141.133.204.75 any (msg:"HUNT Opus C2 endpoint IP 141.133.204.75 (fsbrf.org)"; flow:established,to_server; reference:url,example.invalid/opus-dynamic-analysis; classtype:trojan-activity; sid:9000018; rev:1;)
+
+alert tls any any -> any any (msg:"INFO TLS SNI dns.google (DoH; common benign service, correlate with salat/2.0 1.1.1.1/8.8.8.8 DoH)"; flow:established,to_server; tls.sni; content:"dns.google"; nocase; bsize:10; classtype:policy-violation; sid:9000019; rev:1;)
+
+# --- User-supplied WebRAT mirror infrastructure (unverified; not observed in this sample) ---
+alert dns any any -> any any (msg:"HUNT WebRAT panel mirror domain query (user-supplied, unverified)"; flow:to_server; dns.query; content:"webrat"; nocase; classtype:policy-violation; sid:9000020; rev:1;)
+alert dns any any -> any any (msg:"HUNT WebRAT short mirror domain query webr.at (user-supplied, unverified)"; flow:to_server; dns.query; content:"webr.at"; nocase; classtype:policy-violation; sid:9000021; rev:1;)
+alert tls any any -> any any (msg:"HUNT WebRAT mirror TLS SNI (user-supplied, unverified)"; flow:established,to_server; tls.sni; content:"webrat"; nocase; classtype:policy-violation; sid:9000022; rev:1;)
+alert tls any any -> any any (msg:"HUNT WebRAT short mirror TLS SNI webr.at (user-supplied, unverified)"; flow:established,to_server; tls.sni; content:"webr.at"; nocase; classtype:policy-violation; sid:9000023; rev:1;)
