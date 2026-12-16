@@ -1,16 +1,31 @@
 # Malware analysis notes
 
-Private notes, indicators, and detection rules for samples analyzed locally. No malware samples or raw dumps are stored here.
+Private notes, hashes, and detection rules for analyzed malware. No samples or raw dumps are stored here.
 
-## Cases
+## Families
 
-- [DoubleCheat / WebRAT (Opus)](cases/doublecheat-webrat.md): AutoIt dropper with a fake cheat GUI and a UPX-packed WebRAT/Opus implant. VM replay confirmed C2, persistence, and Defender tampering.
-- [SpooferMax / RobRun / WebRAT (Opus)](cases/spoofermax-webrat.md): RobRun AutoIt binder with an HWID spoofer companion and an encrypted stage-1 loader that decrypts to a WebRAT/Opus implant. Static analysis only.
+### [webrat](webrat/)
 
-## Files
+WebRAT / Web_RAT (Opus) stealer-RAT bundles.
 
-- `iocs.json`: hashes and indicators for both cases
-- `rules/opus_implant.yar`: YARA rules for both bundles and family indicators
-- `rules/suricata_opus.rules`: network hunting rules from the DoubleCheat VM replay
+- [DoubleCheat](webrat/doublecheat.md): AutoIt dropper with a fake cheat GUI and a UPX-packed WebRAT/Opus implant. VM replay confirmed C2, persistence, and Defender tampering.
+- [SpooferMax / RobRun](webrat/spoofermax.md): RobRun AutoIt binder with an HWID spoofer companion and an encrypted stage-1 loader that decrypts to a WebRAT/Opus implant. Static analysis only.
+- [Indicators](webrat/iocs.json)
+- [YARA rules](webrat/rules/opus_implant.yar)
+- [Suricata leads](webrat/rules/suricata_opus.rules)
+
+## Layout
+
+Each malware family gets its own directory:
+
+```text
+webrat/
+  doublecheat.md
+  spoofermax.md
+  iocs.json
+  rules/
+```
+
+Add another family as a sibling directory with its notes, IOCs, and rules.
 
 Validate hunting rules locally before deploying.
